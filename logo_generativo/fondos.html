@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LANAI — Generador de fondos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap"
+  rel="stylesheet" />
+<style>
+  :root {
+    --ink: #202020;
+    --paper: #f5f5f5;
+    --line: #e5e5e5;
+    --muted: #8a8a8a;
+  }
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Mono', ui-monospace, monospace;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ---------- SIDEBAR ---------- */
+  .sidebar {
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    padding: 24px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .brand .left { display: flex; align-items: center; gap: 10px; opacity: 0.85; }
+  .brand .led { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .brand a {
+    color: inherit; text-decoration: none;
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    transition: all 0.15s ease;
+  }
+  .brand a:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  h1 { font-size: 16px; font-weight: 700; line-height: 1.3; margin: 0; }
+  h1 em { font-style: normal; opacity: 0.5; font-weight: 400; }
+
+  .section { display: flex; flex-direction: column; gap: 10px; }
+  .section-title {
+    font-size: 9px; font-weight: 700;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    opacity: 0.45; margin: 0;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    border-radius: 0;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn.primary:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
+  .btn.secondary { font-weight: 400; opacity: 0.85; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .btn-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+  .ratio-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .ratio-btn, .effect-btn {
+    padding: 8px 4px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+  .ratio-btn:hover:not(.active), .effect-btn:hover:not(.active) { border-color: var(--ink); }
+  .ratio-btn.active, .effect-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .effect-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .blend-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  /* BLOB CARDS */
+  .blob-card {
+    border: 1px solid var(--line);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--paper);
+  }
+  .blob-card.disabled { opacity: 0.4; }
+  .blob-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .blob-title { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .blob-toggle {
+    width: 18px; height: 18px;
+    border: 1px solid var(--ink);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .blob-toggle.on { background: var(--ink); color: var(--paper); }
+
+  .swatch-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .swatch {
+    aspect-ratio: 1;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+  .swatch:hover { transform: scale(1.06); }
+  .swatch.active { border-color: var(--ink); }
+
+  .slider-row {
+    display: grid;
+    grid-template-columns: 36px 1fr 36px;
+    align-items: center;
+    gap: 8px;
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .slider-row .label { opacity: 0.55; }
+  .slider-row .value { text-align: right; opacity: 0.55; font-variant-numeric: tabular-nums; }
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--line);
+    outline: none;
+    margin: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 12px; height: 12px;
+    background: var(--ink);
+    cursor: pointer;
+    border-radius: 0;
+  }
+  input[type="range"]::-moz-range-thumb {
+    width: 12px; height: 12px;
+    background: var(--ink);
+    cursor: pointer;
+    border-radius: 0;
+    border: none;
+  }
+
+  input[type="color"] {
+    width: 28px; height: 28px;
+    border: 1px solid var(--line);
+    background: none;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+  }
+
+  .footer-note {
+    font-size: 9px;
+    opacity: 0.4;
+    letter-spacing: 0.06em;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* ---------- MAIN ---------- */
+  .main {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow: hidden;
+  }
+
+  .preview-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 360px;
+  }
+
+  /* PREVIEW — HTML+CSS approach */
+  .preview {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 1100px;
+    max-height: calc(100vh - 320px);
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line);
+    overflow: hidden;
+    background: #000;
+    isolation: isolate; /* contiene los mix-blend-mode al preview */
+    transition: aspect-ratio 0.3s ease;
+  }
+  .preview[data-ratio="9/16"]  { aspect-ratio: 9 / 16; max-height: calc(100vh - 100px); max-width: 480px; }
+  .preview[data-ratio="1/1"]   { aspect-ratio: 1 / 1; max-width: 720px; }
+  .preview[data-ratio="4/3"]   { aspect-ratio: 4 / 3; }
+
+  .preview .bg-layer,
+  .preview .glass-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .preview .glass-layer {
+    /* set dinamicamente */
+  }
+
+  /* Logo encima del fondo: blanco puro, centrado, 20% del ancho.
+     El imagotipo vertical va un 20% más pequeño (16%) porque ocupa más alto. */
+  .preview .logo-overlay,
+  .gallery-item .logo-overlay {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20%;
+    height: auto;
+    pointer-events: none;
+    z-index: 10;
+    display: none;
+  }
+  .preview .logo-overlay[data-logo="iso"],
+  .gallery-item .logo-overlay[data-logo="iso"] {
+    width: 18%;   /* 10% más pequeño que la base de 20% */
+  }
+  .preview .logo-overlay[data-logo="vert"],
+  .gallery-item .logo-overlay[data-logo="vert"] {
+    width: 16%;   /* 20% más pequeño que la base */
+  }
+  .preview .logo-overlay.on,
+  .gallery-item .logo-overlay.on { display: block; }
+  .preview .logo-overlay svg,
+  .gallery-item .logo-overlay svg {
+    width: 100%;
+    height: auto;
+    display: block;
+    fill: #ffffff;
+  }
+  .preview .logo-overlay svg *,
+  .gallery-item .logo-overlay svg * { fill: inherit; }
+
+  /* Mosaico: cristal acanalado por tiras de lente.
+     Cada celda muestra el MISMO gradiente con background-size escalado
+     horizontalmente y un background-position distinto. Resultado: cada
+     tira ve una "rebanada" desplazada del color de fondo (refracción real).
+     El ::after añade el doble lens curvo en el borde derecho de cada tira
+     (scaleX(-1) crea la inversión típica de cristal cilíndrico). */
+  .glass-layer.mosaic {
+    display: grid;
+    gap: 0;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    isolation: isolate;
+  }
+  .glass-layer.mosaic .cell {
+    position: relative;
+    background-color: var(--base, #000);
+    background-image: var(--g, none);
+    background-size: var(--bg-size, 800% 100%);
+    background-position: var(--bg-pos, 50% 50%);
+    background-repeat: no-repeat;
+    overflow: hidden;
+  }
+  .glass-layer.mosaic .cell::after {
+    content: "";
+    position: absolute;
+    left: 70%; top: 0;
+    width: 35%; height: 100%;
+    background-image: var(--g, none);
+    background-size: var(--bg-size-after, 1400% 100%);
+    background-position: var(--bg-pos-after, 50% 50%);
+    background-repeat: no-repeat;
+    transform: scaleX(-1);
+  }
+
+  /* SVG filter defs — invisible, solo aporta filtros para CSS filter:url() */
+  .svg-defs {
+    position: absolute;
+    width: 0; height: 0;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  /* Barra de botones del logo (debajo del preview) */
+  .logo-bar {
+    max-width: 1100px;
+    margin: 0 auto;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .logo-bar-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  /* ---------- GALLERY ---------- */
+  .gallery-wrap { max-width: 1100px; margin: 0 auto; width: 100%; }
+  .gallery-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .gallery-count { font-size: 9px; opacity: 0.5; letter-spacing: 0.1em; text-transform: uppercase; }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 8px;
+  }
+  .gallery-item {
+    aspect-ratio: 16 / 9;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: #000;
+  }
+  .gallery-item:hover { transform: translateY(-2px); border-color: var(--ink); }
+  .gallery-item .bg-layer, .gallery-item .glass-layer {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .gallery-item .gx {
+    position: absolute;
+    top: 2px; right: 4px;
+    font-size: 11px;
+    opacity: 0;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+    color: var(--paper);
+    text-shadow: 0 0 4px rgba(0,0,0,0.6);
+    z-index: 10;
+  }
+  .gallery-item:hover .gx { opacity: 0.9; }
+
+  .empty {
+    grid-column: 1/-1;
+    padding: 32px;
+    text-align: center;
+    font-size: 10px;
+    opacity: 0.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px dashed var(--line);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; left: 50%;
+    transform: translateX(-50%);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 20px;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+  <!-- SVG filters definidos una vez, aplicados vía CSS filter:url(#id) -->
+  <svg class="svg-defs" aria-hidden="true">
+    <defs id="svg-filter-defs"></defs>
+  </svg>
+
+  <div class="layout">
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="left">
+          <span class="led"></span>
+          <span>LANAI · Fondos</span>
+        </div>
+        <a href="index.html">← Logo</a>
+      </div>
+
+      <h1>Generador de<br/><em>fondos</em></h1>
+
+      <!-- FORMATO -->
+      <div class="section">
+        <p class="section-title">Formato</p>
+        <div class="ratio-grid">
+          <button class="ratio-btn active" data-ratio="16/9">16:9</button>
+          <button class="ratio-btn" data-ratio="9/16">9:16</button>
+          <button class="ratio-btn" data-ratio="1/1">1:1</button>
+          <button class="ratio-btn" data-ratio="4/3">4:3</button>
+        </div>
+      </div>
+
+      <!-- GENERAR -->
+      <div class="section">
+        <p class="section-title">Generar</p>
+        <button class="btn primary" id="btn-random">Nueva variación</button>
+        <div class="btn-row">
+          <button class="btn secondary" id="btn-random-colors">Solo colores</button>
+          <button class="btn secondary" id="btn-random-positions">Solo disposición</button>
+        </div>
+      </div>
+
+      <!-- EFECTO CRISTAL -->
+      <div class="section">
+        <p class="section-title">Efecto cristal</p>
+        <div class="effect-grid" id="effect-buttons">
+          <button class="effect-btn active" data-effect="none">Ninguno</button>
+          <button class="effect-btn" data-effect="reeded">Verticales</button>
+          <button class="effect-btn" data-effect="horizontal">Horizontales</button>
+          <button class="effect-btn" data-effect="oblique">Oblicuas</button>
+          <button class="effect-btn" data-effect="bands">Bandas</button>
+          <button class="effect-btn" data-effect="diamond">Diamantes</button>
+          <button class="effect-btn" data-effect="grid">Rejilla</button>
+          <button class="effect-btn" data-effect="mosaic">Mosaico</button>
+        </div>
+        <div class="slider-row">
+          <span class="label">Escala</span>
+          <input type="range" id="effect-scale" min="0" max="100" value="50"/>
+          <span class="value" id="effect-scale-val">50</span>
+        </div>
+        <div class="slider-row">
+          <span class="label">Detalle</span>
+          <input type="range" id="effect-intensity" min="0" max="100" value="50"/>
+          <span class="value" id="effect-intensity-val">50</span>
+        </div>
+        <div class="slider-row">
+          <span class="label">Visibl</span>
+          <input type="range" id="effect-opacity" min="0" max="100" value="100"/>
+          <span class="value" id="effect-opacity-val">100</span>
+        </div>
+        <p class="section-title" style="margin-top:6px;">Modo de fusión</p>
+        <div class="blend-grid">
+          <button class="effect-btn active" data-blend="color-dodge">Color-dodge</button>
+          <button class="effect-btn" data-blend="overlay">Overlay</button>
+          <button class="effect-btn" data-blend="soft-light">Soft-light</button>
+          <button class="effect-btn" data-blend="normal">Normal</button>
+        </div>
+      </div>
+
+      <!-- FONDO -->
+      <div class="section">
+        <p class="section-title">Color base</p>
+        <div class="blob-card" id="base-card">
+          <div class="blob-header">
+            <span class="blob-title">Base</span>
+            <input type="color" id="base-color" value="#000000"/>
+          </div>
+          <div class="swatch-row" data-target="base"></div>
+        </div>
+      </div>
+
+      <!-- BLOBS -->
+      <div class="section" id="blobs-container">
+        <p class="section-title">Blobs de color</p>
+      </div>
+
+      <!-- EXPORTAR -->
+      <div class="section">
+        <p class="section-title">Exportar</p>
+        <button class="btn secondary" id="btn-save">Guardar en galería</button>
+        <div class="btn-row">
+          <button class="btn secondary" id="btn-png">PNG (con cristal)</button>
+          <button class="btn secondary" id="btn-css">CSS</button>
+        </div>
+      </div>
+
+      <p class="footer-note">
+        Paleta oficial: #000 · #C10801 · #F16001 · #F9F9F9.<br/>
+        Cristal real con backdrop-filter + mix-blend-mode.
+      </p>
+    </aside>
+
+    <!-- ============================ MAIN ============================ -->
+    <main class="main">
+      <div class="preview-wrap">
+        <div class="preview" id="preview" data-ratio="16/9">
+          <div class="bg-layer" id="bg-layer"></div>
+          <div class="glass-layer" id="glass-layer"></div>
+          <div class="logo-overlay" id="logo-overlay"></div>
+        </div>
+      </div>
+
+      <!-- BOTONES DE LOGO (debajo del fondo) -->
+      <div class="logo-bar">
+        <p class="section-title">Logo encima</p>
+        <div class="logo-bar-buttons" id="logo-buttons">
+          <button class="effect-btn logo-btn" data-logo="iso">Isotipo</button>
+          <button class="effect-btn logo-btn" data-logo="horiz">Imagotipo horizontal</button>
+          <button class="effect-btn logo-btn" data-logo="vert">Imagotipo vertical</button>
+        </div>
+      </div>
+
+      <div class="gallery-wrap">
+        <div class="gallery-head">
+          <p class="section-title">Galería</p>
+          <span class="gallery-count" id="gallery-count">0 guardados</span>
+        </div>
+        <div class="gallery" id="gallery">
+          <div class="empty">Guarda variaciones para verlas aquí</div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- html-to-image para export PNG con backdrop-filter + mix-blend-mode -->
+  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.13/dist/html-to-image.min.js"></script>
+
+<script>
+/* =============================================================
+   LANAI — Generador de fondos
+   Técnica: HTML+CSS con repeating-linear-gradient + backdrop-filter
+   + mix-blend-mode. Cristal real con refracción y blur del color de fondo.
+   ============================================================= */
+
+const PALETTE = ['#000000', '#C10801', '#F16001', '#F9F9F9'];
+
+let state = {
+  base: '#000000',
+  blobs: [
+    { on: true, color: '#C10801', x: 20, y: 30, size: 55, intensity: 100 },
+    { on: true, color: '#F16001', x: 50, y: 50, size: 45, intensity: 80 },
+    { on: true, color: '#F9F9F9', x: 75, y: 25, size: 35, intensity: 60 }
+  ],
+  ratio: '16/9',
+  effect: { type: 'none', scale: 50, intensity: 50, opacity: 100, blend: 'color-dodge', seed: 1 },
+  logo: null  // 'iso' | 'horiz' | 'vert' | null
+};
+
+// ---------- PATHS DEL LOGO (mismos que en index.html) ----------
+const ISOTIPO_PATHS = `<rect x="13.26" y="124.55" width="105.34" height="23.24"/>`
+                   + `<rect x="123.65" y="14.16" width="105.34" height="23.24"/>`
+                   + `<path d="M14.2,64.95c0-28.94,23.54-52.48,52.48-52.48s52.48,23.54,52.48,52.48-23.54,52.48-52.48,52.48S14.2,93.89,14.2,64.95Z"/>`
+                   + `<path d="M175.73,44.01c-28.82,0.42-51.7,24.49-51.7,53.31v40.27c0,6.42,5.2,11.62,11.62,11.62h81.73c6.42,0,11.62-5.2,11.62-11.62v-41.1c0-29.2-23.97-52.91-53.26-52.48ZM144.95,138.4c-6.4,0-11.59-5.19-11.59-11.59s5.19-11.59,11.59-11.59,11.59,5.19,11.59,11.59-5.19,11.59-11.59,11.59Z"/>`;
+
+const LOGOTIPO_PATHS = `<path d="M171.41,64.72c-10.8-7.27-23.79-11.53-37.76-11.53-37.36,0-67.76,30.4-67.76,67.76s30.4,67.76,67.76,67.76c13.97,0,26.96-4.25,37.76-11.53v11.83h30V53.01h-30v11.71ZM133.65,158.72c-20.82,0-37.76-16.94-37.76-37.76s16.94-37.76,37.76-37.76,37.76,16.94,37.76,37.76-16.94,37.76-37.76,37.76Z"/>`
+                    + `<path d="M472.08,64.72c-10.8-7.27-23.79-11.53-37.76-11.53-37.36,0-67.76,30.4-67.76,67.76s30.4,67.76,67.76,67.76c13.97,0,26.96-4.25,37.76-11.53v11.83h30V53.01h-30v11.71ZM434.32,158.72c-20.82,0-37.76-16.94-37.76-37.76s16.94-37.76,37.76-37.76,37.76,16.94,37.76,37.76-16.94,37.76-37.76,37.76Z"/>`
+                    + `<rect x="516.69" y="53.01" width="30" height="136.01"/>`
+                    + `<rect x="18.89" y="13.36" width="30" height="175.66"/>`
+                    + `<path d="M284.15,53.19c-37.36,0-67.76,30.4-67.76,67.76v68.07h30v-68.07c0-20.82,16.94-37.76,37.76-37.76s37.76,16.94,37.76,37.76v68.07h30v-68.07c0-37.36-30.4-67.76-67.76-67.76Z"/>`
+                    + `<circle cx="531.67" cy="28.64" r="14.96"/>`;
+
+// Cada modo del logo: viewBox + contenido SVG (con transforms si combina logo + iso).
+const LOGO_SVGS = {
+  iso: {
+    viewBox: '0 0 247.89 162.56',
+    content: ISOTIPO_PATHS
+  },
+  horiz: {
+    // De LANAI_IMAGOTIPO.svg: logotipo + isotipo translate(639.46, 41.66)
+    viewBox: '0 0 887.34 204.22',
+    content: `<g>${LOGOTIPO_PATHS}</g><g transform="translate(639.46,41.66)">${ISOTIPO_PATHS}</g>`
+  },
+  vert: {
+    // De SPACIADPO LOGO_vert.svg: logotipo translate(61.4, 48.1) + isotipo scale 2.474
+    viewBox: '0 0 672.35 712.52',
+    content: `<g transform="translate(61.4,48.1)">${LOGOTIPO_PATHS}</g><g transform="translate(46.96,237.71) scale(2.474)">${ISOTIPO_PATHS}</g>`
+  }
+};
+
+function buildLogoSVG(type) {
+  if (!type || !LOGO_SVGS[type]) return '';
+  const def = LOGO_SVGS[type];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${def.viewBox}" preserveAspectRatio="xMidYMid meet">${def.content}</svg>`;
+}
+
+const gallery = [];
+
+// ---------- GENERADOR ----------
+function randInt(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+const COLOR_WEIGHTS = { '#000000': 5, '#C10801': 35, '#F16001': 35, '#F9F9F9': 25 };
+function weightedPickColor() {
+  const entries = Object.entries(COLOR_WEIGHTS);
+  const total = entries.reduce((s, [_,w]) => s + w, 0);
+  let r = Math.random() * total;
+  for (const [c, w] of entries) { r -= w; if (r <= 0) return c; }
+  return entries[0][0];
+}
+function generateRandom() {
+  state.base = Math.random() < 0.8 ? '#000000' : '#C10801';
+  const activeCount = randInt(2, 3);
+  state.blobs.forEach((blob, i) => {
+    blob.on = i < activeCount;
+    if (blob.on) {
+      blob.color = weightedPickColor();
+      blob.x = randInt(5, 95);
+      blob.y = randInt(5, 95);
+      blob.size = randInt(35, 75);
+      blob.intensity = randInt(60, 100);
+    }
+  });
+  state.blobs[0].size = Math.max(state.blobs[0].size, 55);
+  state.blobs[0].intensity = Math.max(state.blobs[0].intensity, 80);
+  state.effect.seed = randInt(1, 9999);
+  syncUI(); render();
+}
+function randomColorsOnly() {
+  state.base = Math.random() < 0.8 ? '#000000' : '#C10801';
+  state.blobs.forEach(b => { if (b.on) b.color = weightedPickColor(); });
+  syncUI(); render();
+}
+function randomPositionsOnly() {
+  state.blobs.forEach(b => {
+    if (b.on) {
+      b.x = randInt(5, 95); b.y = randInt(5, 95);
+      b.size = randInt(35, 75); b.intensity = randInt(60, 100);
+    }
+  });
+  state.effect.seed = randInt(1, 9999);
+  syncUI(); render();
+}
+
+// ---------- CSS HELPERS ----------
+function hexToRgba(hex, alpha = 1) {
+  const h = hex.replace('#', '');
+  const r = parseInt(h.substring(0,2), 16);
+  const g = parseInt(h.substring(2,4), 16);
+  const b = parseInt(h.substring(4,6), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+// CSS del gradiente (lo aplicamos al bg-layer)
+function gradientCSS(s) {
+  const layers = s.blobs.filter(b => b.on).map(b => {
+    const a = (b.intensity / 100).toFixed(2);
+    return `radial-gradient(circle at ${b.x}% ${b.y}%, ${hexToRgba(b.color, +a)} 0%, transparent ${b.size}%)`;
+  }).join(', ');
+  return layers ? `${layers}, ${s.base}` : s.base;
+}
+
+// Solo los gradients (sin color base) — válido para background-image
+function gradientImagesOnly(s) {
+  return s.blobs.filter(b => b.on).map(b => {
+    const a = (b.intensity / 100).toFixed(2);
+    return `radial-gradient(circle at ${b.x}% ${b.y}%, ${hexToRgba(b.color, +a)} 0%, transparent ${b.size}%)`;
+  }).join(', ');
+}
+
+// Devuelve estilos a aplicar al glass-layer según el efecto.
+// Para wavy, también aplica el filtro SVG al glass para que las líneas sigan las olas.
+function glassStyles(s) {
+  const eff = s.effect;
+  const opacity = (eff.opacity == null ? 100 : eff.opacity) / 100;
+
+  if (eff.type === 'none') {
+    return { background: 'transparent', backdropFilter: 'none', mixBlendMode: 'normal', filter: 'none', boxShadow: 'none', bgFilter: 'none', opacity: 1 };
+  }
+
+  let background = 'transparent';
+  let backdropFilter = 'none';
+  let mixBlendMode = eff.blend || 'color-dodge';
+  let filter = 'none';
+  let boxShadow = 'inset 0 0 30px rgba(0,0,0,0.25)';
+  let bgFilter = 'none';
+
+  // "Detalle" actúa como blur para los efectos planos y como frecuencia/densidad
+  // para wavy. Rango más amplio para que el slider se note claramente.
+  const blurAmount = 1 + (eff.intensity / 100) * 30; // 1-31 px
+  const filterBlur = 0.2 + (eff.intensity / 100) * 0.6;
+
+  // Función auxiliar: patrón de líneas en un ángulo dado
+  const linesPattern = (angle, step) =>
+    `repeating-linear-gradient(${angle}deg, rgba(255,255,255,0.12), rgba(0,0,0,0.42), rgba(255,255,255,0.28) ${step}px)`;
+
+  if (eff.type === 'reeded') {
+    // Verticales finas (90deg)
+    const step = 4 + (eff.scale / 100) * 14;
+    background = linesPattern(90, step);
+    backdropFilter = `blur(${blurAmount.toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'horizontal') {
+    // Horizontales finas (0deg = líneas que recorren a lo ancho)
+    const step = 4 + (eff.scale / 100) * 14;
+    background = linesPattern(0, step);
+    backdropFilter = `blur(${blurAmount.toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'oblique') {
+    // Oblicuas finas (45deg)
+    const step = 4 + (eff.scale / 100) * 14;
+    background = linesPattern(45, step);
+    backdropFilter = `blur(${blurAmount.toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'bands') {
+    const step = 20 + (eff.scale / 100) * 80;
+    background = `repeating-linear-gradient(90deg, rgba(255,255,255,0.15), rgba(0,0,0,0.45), rgba(255,255,255,0.3) ${step}px)`;
+    backdropFilter = `blur(${(blurAmount * 1.4).toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'grid') {
+    const step = 25 + (eff.scale / 100) * 70;
+    background = `repeating-linear-gradient(90deg, rgba(255,255,255,0.15), rgba(0,0,0,0.4), rgba(255,255,255,0.25) ${step}px),
+                  repeating-linear-gradient(0deg, rgba(255,255,255,0.15), rgba(0,0,0,0.4), rgba(255,255,255,0.25) ${step}px)`;
+    backdropFilter = `blur(${blurAmount.toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'diamond') {
+    const step = 20 + (eff.scale / 100) * 50;
+    background = `repeating-linear-gradient(45deg, rgba(255,255,255,0.15), rgba(0,0,0,0.4), rgba(255,255,255,0.25) ${step}px),
+                  repeating-linear-gradient(-45deg, rgba(255,255,255,0.15), rgba(0,0,0,0.4), rgba(255,255,255,0.25) ${step}px)`;
+    backdropFilter = `blur(${blurAmount.toFixed(1)}px)`;
+    filter = `blur(${filterBlur.toFixed(2)}px)`;
+  } else if (eff.type === 'mosaic') {
+    // Mosaico: el render se hace creando celdas DOM en glass-layer (ver renderMosaic).
+    // Aquí solo devolvemos valores neutros; render() se encarga del resto.
+    return { background: 'transparent', backdropFilter: 'none', mixBlendMode: eff.blend || 'normal', filter: 'none', boxShadow: 'none', bgFilter: 'none', opacity };
+  }
+
+  return { background, backdropFilter, mixBlendMode, filter, boxShadow, bgFilter, opacity };
+}
+
+// Mosaico (cristal acanalado por lentes): N tiras verticales que muestran cada
+// una el mismo gradiente con background-size escalado horizontalmente y diferente
+// background-position. Cada tira ve una "rebanada" desplazada del color de fondo.
+function renderMosaic(targetLayer, targetEl, eff, sourceState) {
+  // Escala → tamaño de cada lente en px. Más escala = lentes más anchas, menos.
+  const lensWidth = 10 + (eff.scale / 100) * 40;  // 10-50 px
+  // Detalle → cuánto se "estira" el gradiente dentro de cada celda. Mayor estiramiento
+  // = mayor diferencia entre rebanadas = refracción más visible.
+  const bgScale = 200 + (eff.intensity / 100) * 1000;  // 200% - 1200%
+  const bgScaleAfter = bgScale * 1.75;  // doble lens del borde un poco más amplio
+
+  const w = targetEl.offsetWidth || 1;
+  const cols = Math.max(4, Math.round(w / lensWidth));
+
+  // Solo los gradients (background-image no acepta colores sólidos)
+  const gradientImg = gradientImagesOnly(sourceState) || 'none';
+  const baseColor = sourceState.base || '#000';
+
+  targetLayer.classList.add('mosaic');
+  targetLayer.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  targetLayer.style.gridTemplateRows = '1fr';
+  targetLayer.style.opacity = (eff.opacity == null ? 100 : eff.opacity) / 100;
+  targetLayer.style.mixBlendMode = eff.blend || 'normal';
+
+  // Reutilizamos celdas si la cuenta coincide
+  if (targetLayer.children.length !== cols) {
+    targetLayer.innerHTML = '';
+    for (let i = 0; i < cols; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'cell';
+      targetLayer.appendChild(cell);
+    }
+  }
+
+  // Set CSS variables por celda (gradient + posiciones distintas)
+  const bgSize = `${bgScale.toFixed(0)}% 100%`;
+  const bgSizeAfter = `${bgScaleAfter.toFixed(0)}% 100%`;
+  for (let i = 0; i < cols; i++) {
+    const cell = targetLayer.children[i];
+    const pos = ((i + 0.5) / cols) * 100;
+    const posAfter = pos + (50 / cols);
+    cell.style.setProperty('--g', gradientImg);
+    cell.style.setProperty('--base', baseColor);
+    cell.style.setProperty('--bg-size', bgSize);
+    cell.style.setProperty('--bg-pos', `${pos.toFixed(2)}% 50%`);
+    cell.style.setProperty('--bg-size-after', bgSizeAfter);
+    cell.style.setProperty('--bg-pos-after', `${posAfter.toFixed(2)}% 50%`);
+  }
+}
+
+// (Wavy/olas eliminado — no daba el resultado deseado y se reemplazó por
+// los efectos de líneas horizontales y oblicuas.)
+
+// ---------- RENDER ----------
+const previewEl = document.getElementById('preview');
+const bgLayer = document.getElementById('bg-layer');
+const glassLayer = document.getElementById('glass-layer');
+const svgFilterDefs = document.getElementById('svg-filter-defs');
+const logoOverlay = document.getElementById('logo-overlay');
+
+function renderLogo(overlayEl, logo) {
+  if (!logo) {
+    overlayEl.classList.remove('on');
+    overlayEl.innerHTML = '';
+    overlayEl.removeAttribute('data-logo');
+    return;
+  }
+  overlayEl.classList.add('on');
+  overlayEl.setAttribute('data-logo', logo);
+  overlayEl.innerHTML = buildLogoSVG(logo);
+}
+
+function render() {
+  previewEl.setAttribute('data-ratio', state.ratio);
+
+  // BG: gradient de blobs sobre color base
+  bgLayer.style.background = gradientCSS(state);
+  bgLayer.style.filter = 'none';
+  svgFilterDefs.innerHTML = '';
+
+  // Si NO es mosaico, vaciar las celdas y quitar la clase
+  if (state.effect.type !== 'mosaic') {
+    glassLayer.innerHTML = '';
+    glassLayer.classList.remove('mosaic');
+  }
+
+  if (state.effect.type === 'mosaic') {
+    renderMosaic(glassLayer, previewEl, state.effect, state);
+    renderLogo(logoOverlay, state.logo);
+    return;
+  }
+
+  // Glass overlay normal (capa única con CSS)
+  const gs = glassStyles(state);
+  glassLayer.style.cssText = '';
+  glassLayer.style.background = gs.background;
+  glassLayer.style.backdropFilter = gs.backdropFilter;
+  glassLayer.style.webkitBackdropFilter = gs.backdropFilter;
+  glassLayer.style.mixBlendMode = gs.mixBlendMode;
+  glassLayer.style.filter = gs.filter;
+  glassLayer.style.boxShadow = gs.boxShadow;
+  glassLayer.style.opacity = gs.opacity;
+
+  bgLayer.style.filter = gs.bgFilter;
+
+  renderLogo(logoOverlay, state.logo);
+}
+
+// ---------- UI BUILD ----------
+const blobsContainer = document.getElementById('blobs-container');
+function buildBlobCards() {
+  blobsContainer.querySelectorAll('.blob-card').forEach(el => el.remove());
+  state.blobs.forEach((blob, i) => {
+    const card = document.createElement('div');
+    card.className = 'blob-card' + (blob.on ? '' : ' disabled');
+    card.dataset.idx = i;
+    card.innerHTML = `
+      <div class="blob-header">
+        <span class="blob-title">Blob ${i + 1}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="color" data-prop="color" value="${blob.color}"/>
+          <div class="blob-toggle ${blob.on ? 'on' : ''}" title="Activar/desactivar">${blob.on ? '✓' : ''}</div>
+        </div>
+      </div>
+      <div class="swatch-row" data-target="blob-${i}"></div>
+      <div class="slider-row"><span class="label">X</span>
+        <input type="range" min="0" max="100" value="${blob.x}" data-prop="x"/>
+        <span class="value" data-val="x">${blob.x}</span></div>
+      <div class="slider-row"><span class="label">Y</span>
+        <input type="range" min="0" max="100" value="${blob.y}" data-prop="y"/>
+        <span class="value" data-val="y">${blob.y}</span></div>
+      <div class="slider-row"><span class="label">Tam</span>
+        <input type="range" min="10" max="100" value="${blob.size}" data-prop="size"/>
+        <span class="value" data-val="size">${blob.size}</span></div>
+      <div class="slider-row"><span class="label">Int</span>
+        <input type="range" min="20" max="100" value="${blob.intensity}" data-prop="intensity"/>
+        <span class="value" data-val="intensity">${blob.intensity}</span></div>
+    `;
+    blobsContainer.appendChild(card);
+
+    fillSwatches(card.querySelector('.swatch-row'), blob.color, (newColor) => {
+      state.blobs[i].color = newColor;
+      card.querySelector('input[type="color"][data-prop="color"]').value = newColor;
+      syncUI(); render();
+    });
+
+    card.querySelectorAll('input[type="range"]').forEach(input => {
+      input.addEventListener('input', () => {
+        const prop = input.dataset.prop;
+        state.blobs[i][prop] = parseInt(input.value, 10);
+        card.querySelector(`.value[data-val="${prop}"]`).textContent = input.value;
+        render();
+      });
+    });
+    card.querySelector('input[type="color"][data-prop="color"]').addEventListener('input', (e) => {
+      state.blobs[i].color = e.target.value;
+      syncUI(); render();
+    });
+    card.querySelector('.blob-toggle').addEventListener('click', () => {
+      state.blobs[i].on = !state.blobs[i].on;
+      card.classList.toggle('disabled', !state.blobs[i].on);
+      card.querySelector('.blob-toggle').classList.toggle('on', state.blobs[i].on);
+      card.querySelector('.blob-toggle').textContent = state.blobs[i].on ? '✓' : '';
+      render();
+    });
+  });
+}
+
+function fillSwatches(container, currentColor, onPick) {
+  container.innerHTML = '';
+  PALETTE.forEach(color => {
+    const s = document.createElement('div');
+    s.className = 'swatch' + (color.toLowerCase() === currentColor.toLowerCase() ? ' active' : '');
+    s.style.background = color;
+    s.title = color;
+    s.addEventListener('click', () => onPick(color));
+    container.appendChild(s);
+  });
+}
+
+function syncUI() {
+  document.getElementById('base-color').value = state.base;
+  fillSwatches(document.querySelector('[data-target="base"]'), state.base, (newColor) => {
+    state.base = newColor;
+    document.getElementById('base-color').value = newColor;
+    syncUI(); render();
+  });
+
+  state.blobs.forEach((blob, i) => {
+    const card = blobsContainer.querySelector(`.blob-card[data-idx="${i}"]`);
+    if (!card) return;
+    card.classList.toggle('disabled', !blob.on);
+    card.querySelector('.blob-toggle').classList.toggle('on', blob.on);
+    card.querySelector('.blob-toggle').textContent = blob.on ? '✓' : '';
+    card.querySelector('input[type="color"][data-prop="color"]').value = blob.color;
+    ['x', 'y', 'size', 'intensity'].forEach(prop => {
+      card.querySelector(`input[type="range"][data-prop="${prop}"]`).value = blob[prop];
+      card.querySelector(`.value[data-val="${prop}"]`).textContent = blob[prop];
+    });
+    fillSwatches(card.querySelector('.swatch-row'), blob.color, (newColor) => {
+      state.blobs[i].color = newColor;
+      card.querySelector('input[type="color"][data-prop="color"]').value = newColor;
+      syncUI(); render();
+    });
+  });
+
+  document.getElementById('effect-scale').value = state.effect.scale;
+  document.getElementById('effect-scale-val').textContent = state.effect.scale;
+  document.getElementById('effect-intensity').value = state.effect.intensity;
+  document.getElementById('effect-intensity-val').textContent = state.effect.intensity;
+  document.getElementById('effect-opacity').value = state.effect.opacity == null ? 100 : state.effect.opacity;
+  document.getElementById('effect-opacity-val').textContent = state.effect.opacity == null ? 100 : state.effect.opacity;
+  document.querySelectorAll('.effect-btn[data-effect]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.effect === state.effect.type);
+  });
+  document.querySelectorAll('.effect-btn[data-blend]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.blend === state.effect.blend);
+  });
+  // Botones del logo
+  document.querySelectorAll('.logo-btn').forEach(btn => {
+    btn.classList.toggle('active', state.logo && btn.dataset.logo === state.logo);
+  });
+}
+
+// ---------- EVENTOS ----------
+document.querySelectorAll('.ratio-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.ratio-btn').forEach(b => b.classList.toggle('active', b === btn));
+    state.ratio = btn.dataset.ratio;
+    render();
+    renderGallery();
+  });
+});
+
+document.querySelectorAll('.effect-btn[data-effect]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.effect-btn[data-effect]').forEach(b => b.classList.toggle('active', b === btn));
+    state.effect.type = btn.dataset.effect;
+    render();
+  });
+});
+document.querySelectorAll('.effect-btn[data-blend]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.effect-btn[data-blend]').forEach(b => b.classList.toggle('active', b === btn));
+    state.effect.blend = btn.dataset.blend;
+    render();
+  });
+});
+
+// Botones del logo encima del fondo. Click vuelve a desactivar si ya estaba activo.
+document.querySelectorAll('.logo-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const newLogo = btn.dataset.logo;
+    state.logo = (state.logo === newLogo) ? null : newLogo;
+    document.querySelectorAll('.logo-btn').forEach(b => {
+      b.classList.toggle('active', state.logo && b.dataset.logo === state.logo);
+    });
+    render();
+  });
+});
+document.getElementById('effect-scale').addEventListener('input', (e) => {
+  state.effect.scale = parseInt(e.target.value, 10);
+  document.getElementById('effect-scale-val').textContent = state.effect.scale;
+  render();
+});
+document.getElementById('effect-intensity').addEventListener('input', (e) => {
+  state.effect.intensity = parseInt(e.target.value, 10);
+  document.getElementById('effect-intensity-val').textContent = state.effect.intensity;
+  render();
+});
+document.getElementById('effect-opacity').addEventListener('input', (e) => {
+  state.effect.opacity = parseInt(e.target.value, 10);
+  document.getElementById('effect-opacity-val').textContent = state.effect.opacity;
+  render();
+});
+
+document.getElementById('btn-random').addEventListener('click', generateRandom);
+document.getElementById('btn-random-colors').addEventListener('click', randomColorsOnly);
+document.getElementById('btn-random-positions').addEventListener('click', randomPositionsOnly);
+document.getElementById('base-color').addEventListener('input', (e) => {
+  state.base = e.target.value;
+  syncUI(); render();
+});
+
+document.getElementById('btn-save').addEventListener('click', () => {
+  gallery.push(JSON.parse(JSON.stringify(state)));
+  renderGallery();
+  toast('Guardado en galería');
+});
+
+// PNG export con html-to-image (soporta backdrop-filter + blend modes)
+document.getElementById('btn-png').addEventListener('click', async () => {
+  const dims = ratioDims(state.ratio);
+  try {
+    toast('Generando PNG…');
+    const dataUrl = await htmlToImage.toPng(previewEl, {
+      pixelRatio: 2,
+      width: previewEl.offsetWidth,
+      height: previewEl.offsetHeight,
+      cacheBust: true,
+      style: { transform: 'none' }
+    });
+    const a = document.createElement('a');
+    a.href = dataUrl;
+    a.download = `lanai-fondo-${state.effect.type}-${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('PNG descargado');
+  } catch (e) {
+    console.error(e);
+    toast('Error generando PNG');
+  }
+});
+
+// CSS export — copia al portapapeles el conjunto de estilos
+document.getElementById('btn-css').addEventListener('click', async () => {
+  const gs = glassStyles(state);
+  const css = `/* LANAI fondo */
+.lanai-bg {
+  position: relative;
+  width: 1920px; height: 1080px;
+  background: ${gradientCSS(state)};
+  ${gs.bgFilter !== 'none' ? `filter: ${gs.bgFilter};` : ''}
+  isolation: isolate;
+  overflow: hidden;
+}
+${state.effect.type !== 'none' ? `.lanai-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: ${gs.background};
+  backdrop-filter: ${gs.backdropFilter};
+  -webkit-backdrop-filter: ${gs.backdropFilter};
+  mix-blend-mode: ${gs.mixBlendMode};
+  filter: ${gs.filter};
+  box-shadow: ${gs.boxShadow};
+  pointer-events: none;
+}` : ''}`;
+  try {
+    await navigator.clipboard.writeText(css);
+    toast('CSS copiado');
+  } catch (e) {
+    const ta = document.createElement('textarea');
+    ta.value = css;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    toast('CSS copiado');
+  }
+});
+
+function ratioDims(ratio) {
+  const map = {
+    '16/9': { w: 1920, h: 1080 },
+    '9/16': { w: 1080, h: 1920 },
+    '1/1':  { w: 1500, h: 1500 },
+    '4/3':  { w: 1600, h: 1200 }
+  };
+  return map[ratio] || map['16/9'];
+}
+
+// ---------- GALERÍA ----------
+const galleryEl = document.getElementById('gallery');
+const galleryCountEl = document.getElementById('gallery-count');
+function renderGallery() {
+  galleryCountEl.textContent = `${gallery.length} guardado${gallery.length === 1 ? '' : 's'}`;
+  if (gallery.length === 0) {
+    galleryEl.innerHTML = '<div class="empty">Guarda variaciones para verlas aquí</div>';
+    return;
+  }
+  galleryEl.innerHTML = '';
+  gallery.forEach((g, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.style.aspectRatio = g.ratio.replace('/', ' / ');
+    item.title = 'Click: cargar';
+
+    const bg = document.createElement('div');
+    bg.className = 'bg-layer';
+    bg.style.background = gradientCSS(g);
+
+    const glass = document.createElement('div');
+    glass.className = 'glass-layer';
+    if (g.effect.type === 'mosaic') {
+      // Para mosaico, primero hay que insertarlo en el DOM para que offsetWidth funcione
+      item.appendChild(bg);
+      item.appendChild(glass);
+      // renderMosaic se llamará tras añadir el item al gallery (ver más abajo)
+      glass.__needsMosaic = true;
+    } else {
+      const gs = glassStyles(g);
+      glass.style.background = gs.background;
+      glass.style.backdropFilter = gs.backdropFilter;
+      glass.style.webkitBackdropFilter = gs.backdropFilter;
+      glass.style.mixBlendMode = gs.mixBlendMode;
+      glass.style.filter = gs.filter;
+      glass.style.boxShadow = gs.boxShadow;
+      glass.style.opacity = gs.opacity;
+      bg.style.filter = gs.bgFilter;
+      item.appendChild(bg);
+      item.appendChild(glass);
+    }
+
+    // Logo overlay (si la composición guardada lo tenía)
+    if (g.logo) {
+      const logoEl = document.createElement('div');
+      logoEl.className = 'logo-overlay on';
+      logoEl.setAttribute('data-logo', g.logo);
+      logoEl.innerHTML = buildLogoSVG(g.logo);
+      item.appendChild(logoEl);
+    }
+
+    item.addEventListener('click', (e) => {
+      if (e.target.classList.contains('gx')) return;
+      state = JSON.parse(JSON.stringify(g));
+      document.querySelectorAll('.ratio-btn').forEach(b => b.classList.toggle('active', b.dataset.ratio === state.ratio));
+      syncUI();
+      render();
+    });
+
+    const del = document.createElement('span');
+    del.className = 'gx';
+    del.textContent = '×';
+    del.title = 'Eliminar';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      gallery.splice(i, 1);
+      renderGallery();
+    });
+    item.appendChild(del);
+    galleryEl.appendChild(item);
+
+    // Para mosaico necesitamos el item en el DOM para que offsetWidth funcione
+    if (glass.__needsMosaic) renderMosaic(glass, item, g.effect, g);
+  });
+}
+
+// ---------- TOAST ----------
+const toastEl = document.getElementById('toast');
+let toastTimer;
+function toast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+
+// ---------- ATAJOS ----------
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space' || e.code === 'KeyN') { e.preventDefault(); generateRandom(); }
+  else if (e.code === 'KeyC') { randomColorsOnly(); }
+  else if (e.code === 'KeyP') { randomPositionsOnly(); }
+  else if (e.code === 'KeyS') { document.getElementById('btn-save').click(); }
+});
+
+// ---------- INIT ----------
+buildBlobCards();
+syncUI();
+generateRandom();
+renderGallery();
+</script>
+</body>
+</html>

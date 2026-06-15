@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LANAI — Generador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap"
+  rel="stylesheet" />
+<style>
+  :root {
+    --ink: #202020;     /* color oficial LANAI */
+    --paper: #ffffff;   /* blanco puro */
+    /* Bordes y separadores: tintes muy suaves del ink, sin grises intermedios. */
+    --line: rgba(32, 32, 32, 0.10);
+    --line-dark: rgba(255, 255, 255, 0.12);
+    --muted: rgba(32, 32, 32, 0.5);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0; padding: 0;
+    min-height: 100vh;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Space Mono', ui-monospace, monospace;
+    -webkit-font-smoothing: antialiased;
+  }
+  body.inverted { background: var(--ink); color: var(--paper); }
+  body.inverted .btn { background: var(--ink); color: var(--paper); border-color: var(--line-dark); }
+  body.inverted .btn.primary { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  body.inverted .btn.active { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  body.inverted .gallery-item { background: var(--ink); border-color: var(--line-dark); }
+  body.inverted .chip { border-color: var(--line-dark); }
+  body.inverted .sidebar { background: var(--ink); border-color: var(--line-dark); }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    min-height: 100vh;
+  }
+
+  /* ----------- SIDEBAR ----------- */
+  .sidebar {
+    background: var(--paper);
+    border-right: 1px solid var(--line);
+    padding: 28px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    opacity: 0.85;
+  }
+  .brand .led {
+    width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+  }
+
+  h1 {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: 0;
+  }
+  h1 em { font-style: normal; opacity: 0.5; font-weight: 400; }
+
+  .section { display: flex; flex-direction: column; gap: 10px; }
+  .section-title {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    opacity: 0.45;
+    margin: 0;
+  }
+
+  .btn {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    text-align: left;
+    border-radius: 0;
+  }
+  .btn:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  body.inverted .btn:hover { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn.primary:hover { background: transparent; color: var(--ink); border-color: var(--ink); }
+  body.inverted .btn.primary:hover { background: transparent; color: var(--paper); border-color: var(--paper); }
+
+  .btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .btn.secondary { font-weight: 400; opacity: 0.85; }
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* mode selector */
+  .mode-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .mode-btn {
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    border-radius: 0;
+  }
+  .mode-btn svg {
+    width: 100%;
+    max-width: 60px;
+    height: 28px;
+  }
+  .mode-btn:hover:not(.active) { border-color: var(--ink); }
+  .mode-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+  .mode-btn.active svg .shape { fill: var(--paper); }
+  body.inverted .mode-btn { background: var(--ink); color: var(--paper); border-color: var(--line-dark); }
+  body.inverted .mode-btn.active { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+  body.inverted .mode-btn.active svg .shape { fill: var(--ink); }
+  body.inverted .mode-btn svg .shape { fill: var(--paper); }
+  .mode-btn svg .shape { fill: var(--ink); }
+  .mode-btn--wide { grid-column: 1 / -1; }
+
+  /* Theme buttons (claro / oscuro): dos cuadrados radio que muestran el color */
+  .theme-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .theme-btn {
+    padding: 14px 10px;
+    border: 1px solid var(--line);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+    border-radius: 0;
+    text-align: center;
+  }
+  .theme-btn--light { background: var(--paper); color: var(--ink); }
+  .theme-btn--dark  { background: var(--ink); color: var(--paper); }
+  .theme-btn:hover { transform: translateY(-1px); }
+  .theme-btn.active { border-color: var(--ink); border-width: 2px; padding: 13px 9px; }
+  body.inverted .theme-btn { border-color: var(--line-dark); }
+  body.inverted .theme-btn.active { border-color: var(--paper); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--line);
+    padding: 4px 8px;
+    font-size: 9px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.4;
+    border-radius: 999px;
+    transition: opacity 0.2s ease, background 0.2s ease;
+  }
+  .chip.on {
+    opacity: 1;
+    background: var(--ink); color: var(--paper); border-color: var(--ink);
+  }
+  body.inverted .chip.on { background: var(--paper); color: var(--ink); border-color: var(--paper); }
+
+  .footer-note {
+    font-size: 9px;
+    opacity: 0.4;
+    letter-spacing: 0.06em;
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* ----------- MAIN ----------- */
+  .main {
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    overflow: hidden;
+  }
+
+  /* Contenedor del stage con altura fija. Mantiene la galería y exportar
+     siempre en la misma posición Y, sin importar qué formato esté activo.
+     El stage queda CENTRADO en el espacio disponible (sin recuadro). */
+  .stage-wrap {
+    width: 100%;
+    height: 460px;          /* acomoda el modo más alto (vert ~441 px) */
+    max-height: calc(100vh - 280px);
+    display: flex;
+    align-items: center;     /* preview centrado verticalmente */
+    justify-content: center;
+  }
+
+  .stage {
+    background: transparent;
+    border: none;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6%;
+    transition: opacity 0.18s ease;
+    aspect-ratio: 247.89 / 162.56;
+    max-width: 562px;   /* +20% (468 × 1.2) */
+    max-height: 100%;
+    opacity: 1;
+  }
+  .stage.fading { opacity: 0; }
+  body.inverted .stage { background: transparent; }
+  .stage[data-mode="iso"] {
+    max-width: 394px;   /* +20% (328 × 1.2) */
+  }
+  .stage[data-mode="horiz"] {
+    aspect-ratio: 887.34 / 204.22;
+    padding: 3%;
+  }
+  .stage[data-mode="vert"] {
+    aspect-ratio: 672.35 / 712.52;
+    max-width: 259px;   /* +20% (216 × 1.2) */
+    padding: 4%;
+  }
+  .stage svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .shape { fill: var(--ink); }
+  .knockout { fill: var(--paper); }
+  body.inverted .shape { fill: var(--paper); }
+  body.inverted .knockout { fill: var(--ink); }
+
+  /* ----------- GALLERY ----------- */
+  .gallery-wrap { max-width: 900px; margin: 0 auto; width: 100%; }
+  .export-section {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  body.inverted .export-section { border-color: var(--line-dark); }
+  .gallery-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-bottom: 12px;
+  }
+  .gallery-count {
+    font-size: 9px; opacity: 0.5; letter-spacing: 0.1em; text-transform: uppercase;
+  }
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+    gap: 8px;
+  }
+  .gallery-item {
+    aspect-ratio: 247.89 / 162.56;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    cursor: pointer;
+    padding: 8%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    position: relative;
+  }
+  .gallery-item[data-mode="horiz"] { aspect-ratio: 887.34 / 204.22; padding: 5%; }
+  .gallery-item[data-mode="vert"]  { aspect-ratio: 672.35 / 712.52; padding: 6%; }
+  .gallery-item:hover { border-color: var(--ink); transform: translateY(-2px); }
+  body.inverted .gallery-item:hover { border-color: var(--paper); }
+  .gallery-item svg { width: 100%; height: 100%; }
+  .gallery-item .gx {
+    position: absolute;
+    top: 2px; right: 4px;
+    font-size: 11px;
+    opacity: 0;
+    cursor: pointer;
+    line-height: 1;
+    padding: 4px;
+  }
+  .gallery-item:hover .gx { opacity: 0.6; }
+  .gallery-item .gx:hover { opacity: 1; }
+
+  .empty {
+    grid-column: 1/-1;
+    padding: 40px;
+    text-align: center;
+    font-size: 10px;
+    opacity: 0.4;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 1px dashed var(--line);
+  }
+
+  @media (max-width: 800px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+  <div class="layout">
+
+    <!-- ============================ SIDEBAR ============================ -->
+    <aside class="sidebar">
+      <div class="brand" style="display:flex;justify-content:space-between;align-items:center;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="led"></span>
+          <span>LANAI · Generador</span>
+        </div>
+        <a href="fondos.html" style="color:inherit;text-decoration:none;border:1px solid var(--line);padding:4px 8px;font-size:9px;letter-spacing:0.08em;transition:all 0.15s ease;">Fondos →</a>
+      </div>
+
+      <h1>Generador de<br/><em>marca</em></h1>
+
+      <!-- FORMATO -->
+      <div class="section">
+        <p class="section-title">Formato</p>
+        <div class="mode-grid">
+          <button class="mode-btn active" data-mode="iso">
+            <svg viewBox="0 0 247.89 162.56"><g class="shape" fill="currentColor"><rect x="13.26" y="124.55" width="105.34" height="23.24"/><rect x="123.65" y="14.16" width="105.34" height="23.24"/><circle cx="66.68" cy="64.95" r="52.48"/><rect x="123.65" y="44.01" width="105.34" height="105.19" rx="52" ry="11.62"/></g></svg>
+            Isotipo
+          </button>
+          <button class="mode-btn" data-mode="horiz">
+            <svg viewBox="0 0 887.34 204.22"><g class="shape" fill="currentColor"><rect x="18.89" y="13.36" width="30" height="175.66"/><rect x="80" y="120" width="500" height="20"/><rect x="652.72" y="166.2" width="105.34" height="23.24"/><rect x="763.1" y="55.82" width="105.34" height="23.24"/><circle cx="706.13" cy="106.61" r="52.48"/><rect x="763.49" y="85.67" width="105.34" height="105.19" rx="52" ry="11.62"/></g></svg>
+            Imagotipo horizontal
+          </button>
+          <button class="mode-btn mode-btn--wide" data-mode="vert">
+            <svg viewBox="0 0 672.35 712.52"><g class="shape" fill="currentColor"><rect x="80" y="61" width="30" height="180"/><rect x="180" y="160" width="380" height="40"/><rect x="79.71" y="545.35" width="260.64" height="57.49"/><rect x="352.83" y="268.39" width="260.64" height="57.49"/><circle cx="212" cy="398" r="130"/><rect x="353" y="343" width="261" height="262" rx="130" ry="29"/></g></svg>
+            Imagotipo vertical
+          </button>
+        </div>
+      </div>
+
+      <!-- COMPOSICIÓN -->
+      <div class="section">
+        <p class="section-title">Composición</p>
+        <button class="btn primary" id="btn-generate">Nueva composición</button>
+        <button class="btn" id="btn-lock">Fijar composición</button>
+        <button class="btn" id="btn-unlock" hidden>Desbloquear</button>
+        <button class="btn secondary" id="btn-vary-dot" hidden>Variar punto / rotación</button>
+      </div>
+
+      <!-- VISUAL -->
+      <div class="section">
+        <p class="section-title">Visual</p>
+        <div class="theme-grid">
+          <button class="theme-btn theme-btn--light active" data-theme="light">Claro</button>
+          <button class="theme-btn theme-btn--dark" data-theme="dark">Oscuro</button>
+        </div>
+      </div>
+
+      <!-- REGLAS ACTIVAS -->
+      <div class="section">
+        <p class="section-title">ADN de la composición</p>
+        <div class="chips" id="chips">
+          <span class="chip" data-flag="diag1">Grid · diagonal canónica</span>
+          <span class="chip" data-flag="diag2">Grid · anti-diagonal</span>
+          <span class="chip" data-flag="swap">Swap (círculo derecha)</span>
+          <span class="chip" data-flag="rot90">Cápsula 90°</span>
+          <span class="chip" data-flag="rot180">Cápsula 180°</span>
+          <span class="chip" data-flag="rot270">Cápsula 270°</span>
+          <span class="chip" data-flag="dotcircle">Punto en círculo</span>
+          <span class="chip" data-flag="modeX">Solo 1 figura + X</span>
+          <span class="chip" data-flag="dots3L">··· izquierda</span>
+          <span class="chip" data-flag="dots3R">··· derecha</span>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ============================ MAIN ============================ -->
+    <main class="main">
+      <div class="stage-wrap">
+        <div class="stage" id="stage" data-mode="iso"></div>
+      </div>
+
+      <div class="gallery-wrap">
+        <div class="gallery-head">
+          <p class="section-title">Galería</p>
+          <span class="gallery-count" id="gallery-count">0 guardadas</span>
+        </div>
+        <div class="gallery" id="gallery">
+          <div class="empty">Guarda composiciones para verlas aquí</div>
+        </div>
+
+        <!-- EXPORTAR (debajo de la galería) -->
+        <div class="export-section">
+          <p class="section-title">Exportar</p>
+          <button class="btn secondary" id="btn-save">Guardar en galería</button>
+          <div class="btn-row">
+            <button class="btn secondary" id="btn-svg">SVG</button>
+            <button class="btn secondary" id="btn-png">PNG</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
+
+<script>
+/* =============================================================
+   LANAI — Generador de marca
+   Tres formatos:
+     · iso    : solo isotipo (viewBox 247.89 × 162.56)
+     · horiz  : imagotipo horizontal (viewBox 887.34 × 204.22)
+     · vert   : imagotipo vertical (viewBox 672.35 × 712.52)
+   Color oficial: #202020 (no negro puro).
+   El isotipo se genera respetando las reglas del manual.
+   ============================================================= */
+
+// ---------- COLOR OFICIAL ----------
+const INK = '#202020';
+const PAPER = '#ffffff';
+
+// ---------- GEOMETRÍA ISOTIPO (del SVG original) ----------
+const VB_ISO = { w: 247.89, h: 162.56 };
+
+const SLOT = {
+  bigLeftTop:  { x: 66.68,  y: 64.95 },
+  bigRightBot: { x: 176.32, y: 96.61 },
+  barLeftBot:  { x: 65.93,  y: 136.17 },
+  barRightTop: { x: 176.32, y: 25.78 },
+  bigLeftBot:  { x: 66.68,  y: 97.61 },
+  bigRightTop: { x: 176.32, y: 65.95 },
+  barLeftTop:  { x: 65.93,  y: 26.39 },
+  barRightBot: { x: 176.32, y: 136.78 }
+};
+
+const SIZE = {
+  circleR: 52.48,
+  capsuleW: 105.34,
+  capsuleH: 105.19,
+  barW: 105.34,
+  barH: 23.24,
+  dotR: 11.59,
+  smallDotR: 11.59,
+  smallDotSpacing: 41.08
+};
+
+const CAPSULE_PATH = "M-0.59,-52.6c-28.82,0.42,-51.7,24.49,-51.7,53.31v40.27c0,6.42,5.2,11.62,11.62,11.62h81.73c6.42,0,11.62,-5.2,11.62,-11.62v-41.1c0,-29.2,-23.97,-52.91,-53.26,-52.48Z";
+
+// Posiciones locales del punto (todas con margen ≥4 px en círculo r=52.48)
+const DOT_POSITIONS = [
+  { x: 0,    y: 0,    name: 'centro' },
+  { x: -26,  y: -22,  name: 'sup-izq' },
+  { x: 0,    y: -28,  name: 'sup-centro' },
+  { x: 26,   y: -22,  name: 'sup-der' },
+  { x: -30,  y: 0,    name: 'med-izq' },
+  { x: 30,   y: 0,    name: 'med-der' },
+  { x: -26,  y: 24,   name: 'inf-izq' },
+  { x: 0,    y: 28,   name: 'inf-centro' },
+  { x: 26,   y: 24,   name: 'inf-der' }
+];
+
+// ---------- GEOMETRÍA LOGOTIPO (del SVG LANAI_LOGOTIPO.svg) ----------
+const VB_LOGO = { w: 564.49, h: 204.22 };
+
+// Paths del logotipo. Se inyecta `attr` para colorear (clase o fill explícito).
+function logotipoInner(attr) {
+  return `<path${attr} d="M171.41,64.72c-10.8-7.27-23.79-11.53-37.76-11.53-37.36,0-67.76,30.4-67.76,67.76s30.4,67.76,67.76,67.76c13.97,0,26.96-4.25,37.76-11.53v11.83h30V53.01h-30v11.71ZM133.65,158.72c-20.82,0-37.76-16.94-37.76-37.76s16.94-37.76,37.76-37.76,37.76,16.94,37.76,37.76-16.94,37.76-37.76,37.76Z"/>`
+       + `<path${attr} d="M472.08,64.72c-10.8-7.27-23.79-11.53-37.76-11.53-37.36,0-67.76,30.4-67.76,67.76s30.4,67.76,67.76,67.76c13.97,0,26.96-4.25,37.76-11.53v11.83h30V53.01h-30v11.71ZM434.32,158.72c-20.82,0-37.76-16.94-37.76-37.76s16.94-37.76,37.76-37.76,37.76,16.94,37.76,37.76-16.94,37.76-37.76,37.76Z"/>`
+       + `<rect${attr} x="516.69" y="53.01" width="30" height="136.01"/>`
+       + `<rect${attr} x="18.89" y="13.36" width="30" height="175.66"/>`
+       + `<path${attr} d="M284.15,53.19c-37.36,0-67.76,30.4-67.76,67.76v68.07h30v-68.07c0-20.82,16.94-37.76,37.76-37.76s37.76,16.94,37.76,37.76v68.07h30v-68.07c0-37.36-30.4-67.76-67.76-67.76Z"/>`
+       + `<circle${attr} cx="531.67" cy="28.64" r="14.96"/>`;
+}
+
+// ---------- LAYOUT DE FORMATOS (de SPACIADPO LOGO / LANAI_IMAGOTIPO) ----------
+const FORMATS = {
+  iso: {
+    vb: { w: VB_ISO.w, h: VB_ISO.h },
+    logo: null,
+    iso:  { tx: 0,      ty: 0,      scale: 1 }
+  },
+  horiz: {
+    // De LANAI_IMAGOTIPO.svg
+    vb: { w: 887.34, h: 204.22 },
+    logo: { tx: 0,      ty: 0,      scale: 1 },
+    iso:  { tx: 639.46, ty: 41.66,  scale: 1 }
+  },
+  vert: {
+    // De SPACIADPO LOGO_vert.svg
+    vb: { w: 672.35, h: 712.52 },
+    logo: { tx: 61.4,   ty: 48.1,   scale: 1 },
+    iso:  { tx: 46.96,  ty: 237.71, scale: 2.474 }
+  }
+};
+
+// ---------- GENERADOR DE VARIANTES ----------
+function randInt(n) { return Math.floor(Math.random() * n); }
+function pick(arr) { return arr[randInt(arr.length)]; }
+function maybe(p) { return Math.random() < p; }
+
+function generateVariant() {
+  const grid = pick(['canon', 'anti']);
+  let mode;
+  const r = Math.random();
+  if (r < 0.7)       mode = 'duo';
+  else if (r < 0.85) mode = 'soloCircle';
+  else               mode = 'soloCapsule';
+  const circleSlot  = pick(['L', 'R']);
+  const capsuleRot  = pick([0, 90, 180, 270]);
+  let dotIn;
+  if (mode === 'duo')             dotIn = pick(['circle', 'capsule']);
+  else if (mode === 'soloCircle') dotIn = 'circle';
+  else                            dotIn = 'capsule';
+  const dotIdx = randInt(DOT_POSITIONS.length);
+  const dots3L = maybe(0.18);
+  const dots3R = maybe(0.18);
+  return { grid, mode, circleSlot, capsuleRot, dotIn, dotIdx, dots3L, dots3R };
+}
+
+function varyDecoration(base) {
+  return {
+    ...base,
+    capsuleRot: pick([0, 90, 180, 270]),
+    dotIdx: randInt(DOT_POSITIONS.length),
+    dotIn: (base.mode === 'duo') ? pick(['circle', 'capsule']) : base.dotIn,
+    dots3L: maybe(0.18),
+    dots3R: maybe(0.18)
+  };
+}
+
+// ---------- CÁLCULO DE LAYOUT DEL ISOTIPO ----------
+function computeLayout(v) {
+  let barLeftPos, barRightPos;
+  if (v.grid === 'canon') { barLeftPos = SLOT.barLeftBot;  barRightPos = SLOT.barRightTop; }
+  else                    { barLeftPos = SLOT.barLeftTop;  barRightPos = SLOT.barRightBot; }
+  const bigLeftPos  = (v.grid === 'canon') ? SLOT.bigLeftTop  : SLOT.bigLeftBot;
+  const bigRightPos = (v.grid === 'canon') ? SLOT.bigRightBot : SLOT.bigRightTop;
+
+  let circlePos = null, capsulePos = null, xPos = null;
+  if (v.mode === 'duo') {
+    circlePos  = (v.circleSlot === 'L') ? bigLeftPos  : bigRightPos;
+    capsulePos = (v.circleSlot === 'L') ? bigRightPos : bigLeftPos;
+  } else if (v.mode === 'soloCircle') {
+    circlePos  = (v.circleSlot === 'L') ? bigLeftPos  : bigRightPos;
+    xPos       = (v.circleSlot === 'L') ? bigRightPos : bigLeftPos;
+  } else {
+    capsulePos = (v.circleSlot === 'L') ? bigLeftPos  : bigRightPos;
+    xPos       = (v.circleSlot === 'L') ? bigRightPos : bigLeftPos;
+  }
+
+  let dotPos = null;
+  const local = DOT_POSITIONS[v.dotIdx];
+  if (v.dotIn === 'circle' && circlePos) {
+    dotPos = { x: circlePos.x + local.x, y: circlePos.y + local.y };
+  } else if (v.dotIn === 'capsule' && capsulePos) {
+    const rad = v.capsuleRot * Math.PI / 180;
+    const rx = local.x * Math.cos(rad) - local.y * Math.sin(rad);
+    const ry = local.x * Math.sin(rad) + local.y * Math.cos(rad);
+    dotPos = { x: capsulePos.x + rx, y: capsulePos.y + ry };
+  }
+
+  return {
+    circle:   circlePos,
+    capsule:  capsulePos ? { ...capsulePos, rot: v.capsuleRot } : null,
+    xMark:    xPos,
+    barLeft:  { ...barLeftPos,  special: v.dots3L ? 'dots3' : null },
+    barRight: { ...barRightPos, special: v.dots3R ? 'dots3' : null },
+    dot:      dotPos
+  };
+}
+
+// ---------- RENDER ----------
+// Construye el contenido SVG del isotipo (sin <svg>). En coords nativas.
+function isotipoInner(L, inkAttr, knockAttr) {
+  const parts = [];
+  if (L.barLeft.special === 'dots3') parts.push(renderDots3(L.barLeft, inkAttr));
+  else                                parts.push(renderBar(L.barLeft, inkAttr));
+  if (L.barRight.special === 'dots3') parts.push(renderDots3(L.barRight, inkAttr));
+  else                                parts.push(renderBar(L.barRight, inkAttr));
+  if (L.circle)  parts.push(`<circle${inkAttr} cx="${L.circle.x}" cy="${L.circle.y}" r="${SIZE.circleR}"/>`);
+  if (L.capsule) parts.push(`<g transform="translate(${L.capsule.x},${L.capsule.y}) rotate(${L.capsule.rot})"><path${inkAttr} d="${CAPSULE_PATH}"/></g>`);
+  if (L.xMark)   parts.push(renderX(L.xMark, inkAttr));
+  if (L.dot)     parts.push(`<circle${knockAttr} cx="${L.dot.x}" cy="${L.dot.y}" r="${SIZE.dotR}"/>`);
+  return parts.join('');
+}
+
+function renderBar(pos, attr) {
+  return `<rect${attr} x="${pos.x - SIZE.barW/2}" y="${pos.y - SIZE.barH/2}" width="${SIZE.barW}" height="${SIZE.barH}"/>`;
+}
+function renderDots3(pos, attr) {
+  const r = SIZE.smallDotR, s = SIZE.smallDotSpacing;
+  return `<g transform="translate(${pos.x},${pos.y})">` +
+         `<circle${attr} cx="${-s}" cy="0" r="${r}"/>` +
+         `<circle${attr} cx="0"    cy="0" r="${r}"/>` +
+         `<circle${attr} cx="${s}"  cy="0" r="${r}"/>` +
+         `</g>`;
+}
+function renderX(pos, attr) {
+  const armLen = 95, armThick = 23.24;
+  const x = -armLen / 2, y = -armThick / 2;
+  return `<g transform="translate(${pos.x},${pos.y})">` +
+         `<g transform="rotate(45)"><rect${attr} x="${x}" y="${y}" width="${armLen}" height="${armThick}"/></g>` +
+         `<g transform="rotate(-45)"><rect${attr} x="${x}" y="${y}" width="${armLen}" height="${armThick}"/></g>` +
+         `</g>`;
+}
+
+// Construye el SVG completo combinando logotipo (opcional) + isotipo según formato.
+function renderFullSVG(variant, format, opts = {}) {
+  const f = FORMATS[format];
+  const L = computeLayout(variant);
+  const inkAttr   = opts.exportColors ? ` fill="${opts.ink || INK}"`     : ' class="shape"';
+  const knockAttr = opts.exportColors ? ` fill="${opts.paper || PAPER}"` : ' class="knockout"';
+
+  let content = '';
+  if (f.logo) {
+    const t = f.logo;
+    const tr = (t.scale !== 1) ? `translate(${t.tx},${t.ty}) scale(${t.scale})` : `translate(${t.tx},${t.ty})`;
+    content += `<g transform="${tr}">${logotipoInner(inkAttr)}</g>`;
+  }
+  const t = f.iso;
+  const tr = (t.scale !== 1) ? `translate(${t.tx},${t.ty}) scale(${t.scale})` : `translate(${t.tx},${t.ty})`;
+  content += `<g transform="${tr}">${isotipoInner(L, inkAttr, knockAttr)}</g>`;
+
+  const bg = opts.exportColors
+    ? `<rect width="${f.vb.w}" height="${f.vb.h}" fill="${opts.paper || PAPER}"/>`
+    : '';
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f.vb.w} ${f.vb.h}" preserveAspectRatio="xMidYMid meet">${bg}${content}</svg>`;
+}
+
+// ---------- DOM ----------
+const stage          = document.getElementById('stage');
+const galleryEl      = document.getElementById('gallery');
+const galleryCountEl = document.getElementById('gallery-count');
+const chipEls        = document.querySelectorAll('#chips .chip');
+const modeBtns       = document.querySelectorAll('.mode-btn');
+const btnGenerate    = document.getElementById('btn-generate');
+const btnLock        = document.getElementById('btn-lock');
+const btnUnlock      = document.getElementById('btn-unlock');
+const btnVaryDot     = document.getElementById('btn-vary-dot');
+const themeBtns      = document.querySelectorAll('.theme-btn');
+const btnSave        = document.getElementById('btn-save');
+const btnSVG         = document.getElementById('btn-svg');
+const btnPNG         = document.getElementById('btn-png');
+
+let currentVariant = generateVariant();
+let currentFormat = 'iso';
+let isLocked = false;
+let gallery = [];
+
+function render() {
+  stage.dataset.mode = currentFormat;
+  stage.innerHTML = renderFullSVG(currentVariant, currentFormat);
+  updateChips();
+}
+
+function updateChips() {
+  const v = currentVariant;
+  const flags = {
+    diag1:     v.grid === 'canon',
+    diag2:     v.grid === 'anti',
+    swap:      v.circleSlot === 'R',
+    rot90:     v.capsuleRot === 90  && v.mode !== 'soloCircle',
+    rot180:    v.capsuleRot === 180 && v.mode !== 'soloCircle',
+    rot270:    v.capsuleRot === 270 && v.mode !== 'soloCircle',
+    dotcircle: v.dotIn === 'circle',
+    modeX:     v.mode !== 'duo',
+    dots3L:    v.dots3L,
+    dots3R:    v.dots3R
+  };
+  chipEls.forEach(chip => chip.classList.toggle('on', !!flags[chip.dataset.flag]));
+}
+
+// ---------- ACCIONES ----------
+// Cambio de formato con fade out → switch → fade in (sin morphing del box).
+const FADE_MS = 180;
+modeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    const newFormat = btn.dataset.mode;
+    if (newFormat === currentFormat) return;
+    stage.classList.add('fading');
+    setTimeout(() => {
+      currentFormat = newFormat;
+      modeBtns.forEach(b => b.classList.toggle('active', b === btn));
+      render();
+      renderGallery();
+      // pequeño delay para que el reflow ocurra ANTES de quitar el fade
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => stage.classList.remove('fading'));
+      });
+    }, FADE_MS);
+  });
+});
+
+btnGenerate.addEventListener('click', () => {
+  if (isLocked) return;
+  currentVariant = generateVariant();
+  render();
+});
+
+btnLock.addEventListener('click', () => {
+  isLocked = true;
+  btnLock.hidden = true;
+  btnGenerate.hidden = true;
+  btnUnlock.hidden = false;
+  btnVaryDot.hidden = false;
+});
+
+btnUnlock.addEventListener('click', () => {
+  isLocked = false;
+  btnLock.hidden = false;
+  btnGenerate.hidden = false;
+  btnUnlock.hidden = true;
+  btnVaryDot.hidden = true;
+});
+
+btnVaryDot.addEventListener('click', () => {
+  currentVariant = varyDecoration(currentVariant);
+  render();
+});
+
+function setTheme(theme) {
+  const isDark = theme === 'dark';
+  document.body.classList.toggle('inverted', isDark);
+  themeBtns.forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+}
+themeBtns.forEach(btn => {
+  btn.addEventListener('click', () => setTheme(btn.dataset.theme));
+});
+
+btnSave.addEventListener('click', () => {
+  gallery.push({ variant: { ...currentVariant }, format: currentFormat });
+  renderGallery();
+});
+
+btnSVG.addEventListener('click', () => {
+  const isDark = document.body.classList.contains('inverted');
+  const svgStr = renderFullSVG(currentVariant, currentFormat, {
+    exportColors: true,
+    ink:   isDark ? PAPER : INK,
+    paper: isDark ? INK   : PAPER
+  });
+  const blob = new Blob([svgStr], { type: 'image/svg+xml' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `lanai-${currentFormat}-${Date.now()}.svg`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+
+btnPNG.addEventListener('click', () => {
+  const isDark = document.body.classList.contains('inverted');
+  const svgStr = renderFullSVG(currentVariant, currentFormat, {
+    exportColors: true,
+    ink:   isDark ? PAPER : INK,
+    paper: isDark ? INK   : PAPER
+  });
+  const SCALE = 4;
+  const f = FORMATS[currentFormat];
+  const W = f.vb.w * SCALE, H = f.vb.h * SCALE;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const img = new Image();
+  const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(url);
+    canvas.toBlob(b => {
+      const u = URL.createObjectURL(b);
+      const a = document.createElement('a');
+      a.href = u;
+      a.download = `lanai-${currentFormat}-${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(u);
+    }, 'image/png');
+  };
+  img.src = url;
+});
+
+// ---------- GALERÍA ----------
+function renderGallery() {
+  galleryCountEl.textContent = `${gallery.length} guardada${gallery.length === 1 ? '' : 's'}`;
+  if (gallery.length === 0) {
+    galleryEl.innerHTML = '<div class="empty">Guarda composiciones para verlas aquí</div>';
+    return;
+  }
+  galleryEl.innerHTML = '';
+  gallery.forEach((entry, i) => {
+    const item = document.createElement('div');
+    item.className = 'gallery-item';
+    item.dataset.mode = entry.format;
+    item.innerHTML = renderFullSVG(entry.variant, entry.format);
+    item.title = 'Click: cargar composición';
+    item.addEventListener('click', (e) => {
+      if (e.target.classList.contains('gx')) return;
+      currentVariant = { ...entry.variant };
+      currentFormat = entry.format;
+      modeBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === currentFormat));
+      if (isLocked) btnUnlock.click();
+      render();
+    });
+    const del = document.createElement('span');
+    del.className = 'gx';
+    del.textContent = '×';
+    del.title = 'Eliminar';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      gallery.splice(i, 1);
+      renderGallery();
+    });
+    item.appendChild(del);
+    galleryEl.appendChild(item);
+  });
+}
+
+// Atajos de teclado
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space' || e.code === 'KeyN') { e.preventDefault(); btnGenerate.click(); }
+  else if (e.code === 'KeyL') { isLocked ? btnUnlock.click() : btnLock.click(); }
+  else if (e.code === 'KeyS') { btnSave.click(); }
+  else if (e.code === 'KeyI') {
+    const isDark = document.body.classList.contains('inverted');
+    setTheme(isDark ? 'light' : 'dark');
+  }
+  else if (e.code === 'KeyV' && !btnVaryDot.hidden) { btnVaryDot.click(); }
+  else if (e.code === 'Digit1') { modeBtns[0].click(); }
+  else if (e.code === 'Digit2') { modeBtns[1].click(); }
+  else if (e.code === 'Digit3') { modeBtns[2].click(); }
+});
+
+// Init
+render();
+renderGallery();
+</script>
+</body>
+</html>
